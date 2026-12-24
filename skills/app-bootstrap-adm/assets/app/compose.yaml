@@ -1,6 +1,6 @@
 services:
   web:
-    build: &build
+    build:
       context: .
       args:
         - SOURCE_COMMIT
@@ -13,20 +13,6 @@ services:
       DATABASE_URL: postgres://app:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/app
     expose:
       - "3000"
-
-  worker:
-    build: *build
-    command: ["node", "worker.js"]
-    restart: unless-stopped
-    stop_grace_period: 30s
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgres://app:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/app
-    # The image health check calls the web server, which this service does not run.
-    healthcheck:
-      disable: true
 
   postgres:
     image: postgres:18.7

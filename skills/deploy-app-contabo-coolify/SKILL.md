@@ -5,7 +5,7 @@ description: Use when setting up or deploying a SvelteKit standalone Node applic
 
 # Host a SvelteKit app on Contabo and Coolify
 
-Reuse the existing VPS and Coolify installation when available. One Docker Compose resource runs the app, its worker and Postgres; Coolify handles the public proxy and HTTPS. Follow the user's authorization for server changes.
+Reuse the existing VPS and Coolify installation when available. One Docker Compose resource runs the app and Postgres; Coolify handles the public proxy and HTTPS. Follow the user's authorization for server changes.
 
 ## Prepare the server
 
@@ -33,11 +33,11 @@ Create the first administrator immediately. Configure and verify an HTTPS dashbo
 1. Connect the copied application's repository through Coolify's GitHub integration. Select its branch, server and project environment.
 2. Select the Docker Compose build pack, base directory `/` and Compose location `/compose.yaml`. Set `ORIGIN=https://your-domain`. `ORIGIN` is the public origin behind the proxy and has no container port suffix. Coolify generates `SERVICE_PASSWORD_POSTGRES`; leave it unchanged after the first deployment, because Postgres reads it only when it creates its volume.
 3. Enable source commit availability during the build in Advanced → Build so Coolify supplies `SOURCE_COMMIT` (older versions call this Include Source Commit in Build). It is a public Docker build argument. For application credentials, enable Runtime Variable and disable Build Variable. Use BuildKit secrets only when a build needs a credential.
-4. Point the domain's A record at the VPS IPv4 address. Add AAAA only when IPv6 works. Add a domain for the `web` service with HTTPS and destination port, for example `https://example.com:3000`. Give `worker` and `postgres` no domain. Visitors use port 443; Coolify forwards to container port 3000 and obtains the certificate.
-5. Deploy. Verify home/client assets/404, `/healthz` returning `ok`, and `/build.json` matching the deployed Git commit. Confirm all three services are running and the worker log says `Worker is ready.` Test HTTPS and the browser interaction. Enable public indexing when ready.
+4. Point the domain's A record at the VPS IPv4 address. Add AAAA only when IPv6 works. Add a domain for the `web` service with HTTPS and destination port, for example `https://example.com:3000`. Give `postgres` no domain. Visitors use port 443; Coolify forwards to container port 3000 and obtains the certificate.
+5. Deploy. Verify home/client assets/404, `/healthz` returning `ok`, and `/build.json` matching the deployed Git commit. Confirm both services are running. Test HTTPS and the browser interaction. Enable public indexing when ready.
 6. To update on every push, open Advanced → Deployment and set Auto deploy to Deploy on push (webhooks).
 
-Each deployment builds first, then stops all three containers and starts new ones, so expect a short outage. A failed build leaves the running version in place. Two Postgres servers never share the volume. Set Advanced → Operations → Stop Grace Period to at least 30 seconds so running jobs can finish.
+Each deployment builds first, then stops both containers and starts new ones, so expect a short outage. A failed build leaves the running version in place. Two Postgres servers never share the volume.
 
 ## Protect the database
 

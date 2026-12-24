@@ -1,6 +1,6 @@
 # App-Bootstrap-ADM
 
-A small SvelteKit/Node setup toolkit with a copyable app and Contabo/Coolify hosting instructions. Docker Compose runs the app, a worker and Postgres together.
+A small SvelteKit/Node setup toolkit with a copyable app and Contabo/Coolify hosting instructions. Docker Compose runs the app and Postgres together.
 
 ## Start an app
 
