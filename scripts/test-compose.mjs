@@ -7,7 +7,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const docker = ['/usr/bin/docker', '/usr/local/bin/docker', '/opt/homebrew/bin/docker'].find(existsSync);
+const docker = [
+  '/usr/bin/docker', '/usr/local/bin/docker', '/opt/homebrew/bin/docker',
+  'C:/Program Files/Docker/Docker/resources/bin/docker.exe'
+].find(existsSync);
 assert.ok(docker, 'Install Docker before running this check');
 const app = mkdtempSync(join(tmpdir(), 'app-compose-'));
 const env = {
