@@ -20,8 +20,8 @@ const env = {
   SERVICE_PASSWORD_POSTGRES: randomBytes(16).toString('hex'),
   SOURCE_COMMIT: 'a'.repeat(40)
 };
-const run = (args, stdout) => spawnSync(docker, ['compose', '-f', 'compose.yaml', ...args], {
-  cwd: app, env, encoding: 'utf8', stdio: ['ignore', stdout, 'inherit']
+const run = (args, stdout, changes) => spawnSync(docker, ['compose', '-f', 'compose.yaml', ...args], {
+  cwd: app, env: { ...env, ...changes }, encoding: 'utf8', stdio: ['ignore', stdout, 'inherit']
 });
 function compose(args, stdout = 'inherit') {
   const result = run(args, stdout);
@@ -38,6 +38,9 @@ try {
   writeFileSync(join(route, '+server.ts'), `import { db } from '$lib/server/db';
 export const GET = async () => new Response((await db().query('select value from deployment_check')).rows[0].value);
 `);
+  for (const name of ['ORIGIN', 'SERVICE_PASSWORD_POSTGRES']) {
+    assert.notEqual(run(['config', '--quiet'], 'inherit', { [name]: '' }).status, 0, `Compose accepted a blank ${name}`);
+  }
   compose(['build']);
   start();
   assert.equal(JSON.parse(fetchFromApp('/build.json')).commit, env.SOURCE_COMMIT);
@@ -51,6 +54,9 @@ export const GET = async () => new Response((await db().query('select value from
   console.log('Compose: app, database query and data kept after containers are replaced passed.');
 } finally {
   run(['logs', '--tail', '50'], 'inherit');
-  run(['down', '--volumes', '--rmi', 'local'], 'inherit');
+  if (run(['down', '--volumes', '--rmi', 'local'], 'inherit').status !== 0) {
+    console.error('docker compose down failed');
+    process.exitCode = 1;
+  }
   rmSync(app, { recursive: true, force: true });
 }

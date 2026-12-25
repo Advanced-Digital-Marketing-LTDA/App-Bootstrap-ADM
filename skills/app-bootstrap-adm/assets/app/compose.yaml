@@ -9,8 +9,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      ORIGIN: ${ORIGIN}
-      DATABASE_URL: postgres://app:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/app
+      ORIGIN: ${ORIGIN:?}
+      DATABASE_URL: postgres://app:${SERVICE_PASSWORD_POSTGRES:?}@postgres:5432/app
     expose:
       - "3000"
 
@@ -21,7 +21,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_DB: app
       # Coolify generates this value. Set it in .env for local use.
-      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES:?}
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:

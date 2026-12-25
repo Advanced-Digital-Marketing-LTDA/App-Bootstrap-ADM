@@ -50,9 +50,12 @@ Schedule this on the server with the resource's UUID, copy the dumps off the ser
   set -eu
   umask 077
   container=$(docker ps --quiet --filter label=com.docker.compose.project=RESOURCE_UUID --filter label=com.docker.compose.service=postgres)
+  [ -n "$container" ] || { echo 'Postgres is not running; no backup made.' >&2; exit 1; }
   file=/root/backups/app-$(date +%F-%H%M).dump
   mkdir -p /root/backups
+  trap 'rm -f "$file.partial"' EXIT
   docker exec "$container" pg_dump -U app -Fc app > "$file.partial"
+  docker exec -i "$container" pg_restore --list < "$file.partial" > /dev/null
   mv "$file.partial" "$file"
 )
 ```
