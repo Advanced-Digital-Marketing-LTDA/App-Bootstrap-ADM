@@ -11,13 +11,28 @@ npm run dev
 
 Edit `src/routes/+page.svelte` and add routes under `src/routes`. Keep private services in `src/lib/server`. Run `npm run build` and `npm start` to serve the production app at `http://localhost:3000`.
 
-The start command reads `.env`. Set `ORIGIN` to the public HTTPS origin in production. Set runtime `HOST=0.0.0.0` and `PORT=3000` in Coolify; the local example binds to loopback. `SOURCE_COMMIT` is a public build input: a full GitHub commit SHA, or `local` for development. The base needs no database or credentials.
+The start command reads `.env`. Set `ORIGIN` to the public HTTPS origin in production. The image sets `HOST=0.0.0.0` and `PORT=3000`; the local example binds to loopback. `SOURCE_COMMIT` is a public build input: a full GitHub commit SHA, or `local` for development. The starter pages run without a database.
+
+## Run the app and Postgres
+
+Set `SERVICE_PASSWORD_POSTGRES` in `.env` to a password of letters and numbers, then run:
 
 ```sh
-docker build -t my-app .
-docker run --rm -p 127.0.0.1:3000:3000 -e ORIGIN=http://localhost:3000 my-app
+docker compose up --build
 ```
 
-In Coolify, use the Dockerfile build pack, root build context, `/Dockerfile`, port `3000` and runtime `ORIGIN=https://your-domain`. Make the source commit available at build time. Coolify handles the public proxy and HTTPS.
+Open `http://localhost:3000`. `compose.yaml` defines two services: `web` and `postgres`. `compose.override.yaml` opens port 3000 on your computer only. Postgres keeps its data in the `postgres-data` volume. `docker compose down` keeps the volume; adding `--volumes` deletes it. Postgres reads the password only when it creates the volume.
+
+Compose gives the app its connection string as `DATABASE_URL`. Query it from server code:
+
+```ts
+import { db } from '$lib/server/db';
+
+const { rows } = await db().query('select * from orders where id = $1', [id]);
+```
+
+## Deploy
+
+In Coolify, use the Docker Compose build pack, base directory `/` and Compose location `/compose.yaml`. Give the `web` service the domain `https://your-domain:3000`, set `ORIGIN=https://your-domain`, and make the source commit available at build time. Coolify generates the Postgres password and handles the public proxy and HTTPS.
 
 Check the home page, client assets, a missing route returning 404, `/healthz` returning `ok`, and `/build.json` matching the deployed revision. The starter blocks indexing with page metadata and `static/robots.txt`; update both when its public pages are ready.

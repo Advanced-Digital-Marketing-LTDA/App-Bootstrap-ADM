@@ -25,6 +25,9 @@ jobs:
       - name: Build production image
         if: runner.os == 'Linux'
         run: docker build --build-arg SOURCE_COMMIT=${{ github.sha }} -t app-toolkit skills/app-bootstrap-adm/assets/app
+      - name: Check app and Postgres in Compose
+        if: runner.os == 'Linux'
+        run: node scripts/test-compose.mjs
       - name: Check container
         if: runner.os == 'Linux'
         run: |
