@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,11 +33,7 @@ const exec = (service, ...command) => compose(['exec', '-T', service, ...command
 const fetchFromApp = path => exec('web', 'node', '-e', `fetch('http://127.0.0.1:3000${path}').then(r => r.text()).then(console.log)`);
 try {
   cpSync(join(root, 'skills/app-bootstrap-adm/assets/app'), app, { recursive: true });
-  const route = join(app, 'src/routes/deployment-check');
-  mkdirSync(route);
-  writeFileSync(join(route, '+server.ts'), `import { db } from '$lib/server/db';
-export const GET = async () => new Response((await db().query('select value from deployment_check')).rows[0].value);
-`);
+  cpSync(join(root, 'scripts/test-compose-route.ts'), join(app, 'src/routes/deployment-check/+server.ts'));
   for (const name of ['ORIGIN', 'SERVICE_PASSWORD_POSTGRES']) {
     assert.notEqual(run(['config', '--quiet'], 'inherit', { [name]: '' }).status, 0, `Compose accepted a blank ${name}`);
   }
