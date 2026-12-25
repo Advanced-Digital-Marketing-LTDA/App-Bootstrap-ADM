@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,21 +27,25 @@ function compose(args, stdout = 'inherit') {
 }
 const start = () => compose(['up', '--detach', '--wait', '--wait-timeout', '120']);
 const exec = (service, ...command) => compose(['exec', '-T', service, ...command], 'pipe');
-// Runs SQL over the network with the connection string that the app receives.
-const query = sql => exec('postgres', 'psql', exec('web', 'printenv', 'DATABASE_URL'), '-v', 'ON_ERROR_STOP=1', '-tAc', sql);
+const fetchFromApp = path => exec('web', 'node', '-e', `fetch('http://127.0.0.1:3000${path}').then(r => r.text()).then(console.log)`);
 try {
   cpSync(join(root, 'skills/app-bootstrap-adm/assets/app'), app, { recursive: true });
+  const route = join(app, 'src/routes/deployment-check');
+  mkdirSync(route);
+  writeFileSync(join(route, '+server.ts'), `import { db } from '$lib/server/db';
+export const GET = async () => new Response((await db().query('select value from deployment_check')).rows[0].value);
+`);
   compose(['build']);
   start();
-  const marker = exec('web', 'node', '-e', "fetch('http://127.0.0.1:3000/build.json').then(r => r.text()).then(console.log)");
-  assert.equal(JSON.parse(marker).commit, env.SOURCE_COMMIT);
-  query("create table deployment_check as select 'kept' as value");
+  assert.equal(JSON.parse(fetchFromApp('/build.json')).commit, env.SOURCE_COMMIT);
+  exec('postgres', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1', '-c', "create table deployment_check as select 'kept' as value");
+  assert.equal(fetchFromApp('/deployment-check'), 'kept');
 
   // A deployment removes every container and keeps the volume.
   compose(['down']);
   start();
-  assert.equal(query('select value from deployment_check'), 'kept');
-  console.log('Compose: app, database connection and data kept after containers are replaced passed.');
+  assert.equal(fetchFromApp('/deployment-check'), 'kept');
+  console.log('Compose: app, database query and data kept after containers are replaced passed.');
 } finally {
   run(['logs', '--tail', '50'], 'inherit');
   run(['down', '--volumes', '--rmi', 'local'], 'inherit');

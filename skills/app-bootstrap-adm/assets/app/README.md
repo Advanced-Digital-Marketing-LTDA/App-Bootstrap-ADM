@@ -23,7 +23,13 @@ docker compose up --build
 
 Open `http://localhost:3000`. `compose.yaml` defines two services: `web` and `postgres`. `compose.override.yaml` opens port 3000 on your computer only. Postgres keeps its data in the `postgres-data` volume. `docker compose down` keeps the volume; adding `--volumes` deletes it. Postgres reads the password only when it creates the volume.
 
-Compose gives the app its connection string as `DATABASE_URL`. Read it in server code through `$env/dynamic/private`.
+Compose gives the app its connection string as `DATABASE_URL`. Query it from server code:
+
+```ts
+import { db } from '$lib/server/db';
+
+const { rows } = await db().query('select * from orders where id = $1', [id]);
+```
 
 ## Deploy
 
