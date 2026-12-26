@@ -1,0 +1,35 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        - SOURCE_COMMIT
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ORIGIN: ${ORIGIN:?}
+      DATABASE_URL: postgres://app:${SERVICE_PASSWORD_POSTGRES:?}@postgres:5432/app
+    expose:
+      - "3000"
+
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      # Coolify generates this value. Set it in .env for local use.
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # TCP only: the temporary server that runs during first setup listens on the socket alone.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "app"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres-data:

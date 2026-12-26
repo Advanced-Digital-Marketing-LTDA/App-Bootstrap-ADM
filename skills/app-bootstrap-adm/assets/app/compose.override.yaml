@@ -1,0 +1,5 @@
+# Local only. Docker Compose adds this file by itself; Coolify loads compose.yaml alone.
+services:
+  web:
+    ports:
+      - "127.0.0.1:3000:3000"

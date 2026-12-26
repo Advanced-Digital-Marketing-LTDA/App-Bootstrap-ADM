@@ -1,6 +1,6 @@
 # App-Bootstrap-ADM
 
-A small SvelteKit/Node setup toolkit with a copyable app and Contabo/Coolify hosting instructions.
+A small SvelteKit/Node setup toolkit with a copyable app and Contabo/Coolify hosting instructions. Docker Compose runs the app and Postgres together.
 
 ## Start an app
 
@@ -22,16 +22,17 @@ Edit `src/routes/+page.svelte`. Run `npm run build` and `npm start` for the prod
 
 Install `app-bootstrap-adm` and `deploy-app-contabo-coolify` from `skills/` into your agent's skill directory. Review an existing installation before replacing it.
 
-Use [app setup](skills/app-bootstrap-adm/SKILL.md) to prepare an application and [Contabo/Coolify hosting](skills/deploy-app-contabo-coolify/SKILL.md) to deploy it. Add accounts, storage and providers when the application needs them.
+Use [app setup](skills/app-bootstrap-adm/SKILL.md) to prepare an application and [Contabo/Coolify hosting](skills/deploy-app-contabo-coolify/SKILL.md) to deploy it. Add accounts, file storage and providers when the application needs them.
 
 ## Check this toolkit
 
 ```sh
 node scripts/check.mjs
 node scripts/test-toolkit.mjs
+node scripts/test-compose.mjs
 ```
 
-These checks build and run a fresh copy. Keep project plans and verification records in It's a Plan.
+These checks build and run a fresh copy. The Compose check needs Docker. Keep project plans and verification records in It's a Plan.
 
 ## License
 
