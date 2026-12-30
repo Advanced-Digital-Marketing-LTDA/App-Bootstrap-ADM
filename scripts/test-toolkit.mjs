@@ -2,20 +2,21 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
+import { randomInt } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { sourceCommit } from '../skills/app-bootstrap-adm/assets/app/src/lib/server/commit.ts';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = join(root, 'skills/app-bootstrap-adm/assets/app');
 assert.ok(existsSync(source), 'Missing copyable app template');
 // A build accepts only a full commit SHA or local. One wrong character or length, or no value, is refused.
-const { sourceCommit } = await import(pathToFileURL(join(source, 'src/lib/server/commit.ts')).href);
-const pick = text => text[Math.floor(Math.random() * text.length)];
+const pick = text => text[randomInt(text.length)];
 for (let run = 0; run < 2000; run += 1) {
   const commit = Array.from({ length: 40 }, () => pick('0123456789abcdefABCDEF')).join('');
   assert.equal(sourceCommit(commit), commit);
-  const at = Math.floor(Math.random() * 40);
+  const at = randomInt(40);
   const damaged = [commit.slice(0, at), commit + pick(commit), commit.slice(0, at) + pick('gzGZ -_/\n') + commit.slice(at + 1), `${commit}\n`, `local${pick(commit)}`];
   for (const value of [...damaged, '', undefined]) assert.throws(() => sourceCommit(value), undefined, `accepted ${JSON.stringify(value)}`);
 }
