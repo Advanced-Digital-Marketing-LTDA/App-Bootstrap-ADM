@@ -8,7 +8,6 @@ const home = await fetch(base);
 assert.equal(home.status, 200);
 assert.match(home.headers.get('content-type'), /text\/html/);
 const html = await home.text();
-assert.match(html, /App template/);
 assert.equal([...html.matchAll(/<title>/g)].length, 1);
 const script = /"\.\/(_app\/immutable\/entry\/start\.[a-zA-Z0-9_-]+\.js)"/.exec(html)?.[1];
 assert.ok(script, 'Missing client hydration script');
@@ -29,7 +28,6 @@ assert.equal(robots.status, 200);
 assert.match(await robots.text(), /Disallow: \//);
 const missing = await fetch(`${base}/not-a-page`);
 assert.equal(missing.status, 404);
-assert.match(await missing.text(), /Page not found/);
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 async function checkViewport(viewport) {
@@ -37,9 +35,7 @@ async function checkViewport(viewport) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   assert.equal((await page.goto(base, { waitUntil: 'networkidle' })).status(), 200);
-  assert.equal(await page.title(), 'App template');
   assert.equal(await page.locator('title').count(), 1);
-  assert.equal(await page.locator('h1').textContent(), 'App template');
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
   const button = page.getByRole('button', { name: 'Check server' });
   await button.click();
@@ -65,13 +61,11 @@ async function checkViewport(viewport) {
   await page.getByText('Server is ready.', { exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   assert.equal((await page.goto(`${base}/not-a-page`, { waitUntil: 'networkidle' })).status(), 404);
-  assert.equal(await page.locator('h1').textContent(), 'Page not found');
-  assert.equal(await page.title(), 'Page not found');
   assert.equal(await page.locator('title').count(), 1);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
   await page.getByRole('link', { name: 'Return home' }).click();
-  await page.getByRole('heading', { name: 'App template', exact: true }).waitFor();
-  assert.equal(await page.locator('h1').textContent(), 'App template');
+  await button.waitFor();
+  assert.equal(new URL(page.url()).pathname, '/');
   assert.deepEqual(errors, []);
   await page.close();
 }

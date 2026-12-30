@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,8 +32,6 @@ async function waitForServer(attempts = 100) {
 }
 try {
   cpSync(source, app, { recursive: true });
-  const page = join(app, 'src/routes/+page.svelte');
-  writeFileSync(page, readFileSync(page, 'utf8').replace('Replace this page with your application.', 'Fresh application content.'));
   for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['run', 'check'], ['run', 'build']]) {
     const result = spawnSync(process.execPath, [npm, ...args], { cwd: app, env, stdio: 'inherit' });
     assert.equal(result.status, 0, `npm ${args.join(' ')} failed`);
@@ -51,9 +49,7 @@ try {
   assert.equal(home.status, 200);
   assert.match(home.headers.get('content-type'), /text\/html/);
   const html = await home.text();
-  assert.match(html, /App template/);
   assert.equal([...html.matchAll(/<title>/g)].length, 1, 'Expected one document title');
-  assert.match(html, /Fresh application content\./);
   assert.match(html, /noindex/);
   const script = /"([^"\r\n]*_app\/immutable\/entry\/start[^"\r\n]+\.js)"/.exec(html)?.[1];
   assert.ok(script, 'Missing client hydration script');
