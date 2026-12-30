@@ -6,6 +6,14 @@ Keep two skills, the runnable app, short READMEs, environment example, checks an
 
 Use one npm lockfile, adapter-node and the production Node entry. Preserve an existing app's routes and data. The app and Postgres run from one `compose.yaml`. Add accounts, file storage and providers when its requirements call for them; keep private configuration and services server-only. Stripe Prices live in Stripe only and are found by lookup key, never named in environment variables.
 
+Test core behavior, not examples.
+
+- Test each function or feature on its own, over many generated inputs.
+- Check invariants (rules that must always hold) and metamorphic properties (change one input, check that the result moves the right way).
+- Never tie a test to one specific example, record, date, seed or exact output.
+- Every test must fail when the behavior it covers is broken.
+- Write a few tests that cover a behavior, not many that each cover one case.
+
 Before committing, run:
 
 ```sh
