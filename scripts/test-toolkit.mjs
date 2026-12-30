@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = join(root, 'skills/app-bootstrap-adm/assets/app');
 assert.ok(existsSync(source), 'Missing copyable app template');
-// A build accepts only a full commit SHA, local, or nothing, which means local. One wrong character or length is refused.
+// A build accepts only a full commit SHA or local. One wrong character or length, or no value, is refused.
 const { sourceCommit } = await import(pathToFileURL(join(source, 'src/lib/server/commit.ts')).href);
 const pick = text => text[Math.floor(Math.random() * text.length)];
 for (let run = 0; run < 2000; run += 1) {
@@ -17,9 +17,9 @@ for (let run = 0; run < 2000; run += 1) {
   assert.equal(sourceCommit(commit), commit);
   const at = Math.floor(Math.random() * 40);
   const damaged = [commit.slice(0, at), commit + pick(commit), commit.slice(0, at) + pick('gzGZ -_/\n') + commit.slice(at + 1), `${commit}\n`, `local${pick(commit)}`];
-  for (const value of damaged.filter(Boolean)) assert.throws(() => sourceCommit(value), undefined, `accepted ${JSON.stringify(value)}`);
+  for (const value of [...damaged, '', undefined]) assert.throws(() => sourceCommit(value), undefined, `accepted ${JSON.stringify(value)}`);
 }
-for (const value of [undefined, '', 'local']) assert.equal(sourceCommit(value), 'local');
+assert.equal(sourceCommit('local'), 'local');
 const nodeDir = dirname(process.execPath);
 const npm = ['../lib/node_modules/npm/bin/npm-cli.js', 'node_modules/npm/bin/npm-cli.js', '../share/nodejs/npm/bin/npm-cli.js']
   .map(path => join(nodeDir, path)).find(existsSync);
@@ -29,24 +29,33 @@ const app = realpathSync.native(mkdtempSync(join(tmpdir(), 'app-toolkit-')));
 const env = { ...process.env, SOURCE_COMMIT: 'a'.repeat(40) };
 let server;
 let base;
-async function waitForServer(attempts = 100) {
-  assert.equal(server.exitCode, null, 'production server exited');
+const running = () => server.exitCode === null && server.signalCode === null;
+async function waitForServer(attempts = 100, lastError = 'no response yet') {
+  assert.ok(running(), `production server exited: ${server.exitCode ?? server.signalCode}`);
   if (base) {
     try {
       const response = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(1000) });
       if (response.ok && (await response.text()).trim() === 'ok') return;
-    } catch {}
+      lastError = `health check answered ${response.status}`;
+    } catch (error) {
+      lastError = String(error);
+    }
   }
-  assert.ok(attempts > 1, 'production server did not become ready');
+  assert.ok(attempts > 1, `production server did not become ready: ${lastError}`);
   await delay(100);
-  return waitForServer(attempts - 1);
+  return waitForServer(attempts - 1, lastError);
+}
+function runNpm(args, changes) {
+  const result = spawnSync(process.execPath, [npm, ...args], { cwd: app, env: { ...env, ...changes }, stdio: 'inherit' });
+  assert.ifError(result.error);
+  return result.status;
 }
 try {
   cpSync(source, app, { recursive: true });
-  for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['run', 'check'], ['run', 'build']]) {
-    const result = spawnSync(process.execPath, [npm, ...args], { cwd: app, env, stdio: 'inherit' });
-    assert.equal(result.status, 0, `npm ${args.join(' ')} failed`);
-  }
+  for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['run', 'check']]) assert.equal(runNpm(args), 0, `npm ${args.join(' ')} failed`);
+  console.log('The next build has no SOURCE_COMMIT and must fail.');
+  assert.notEqual(runNpm(['run', 'build'], { SOURCE_COMMIT: undefined }), 0, 'a build without SOURCE_COMMIT passed');
+  assert.equal(runNpm(['run', 'build']), 0, 'npm run build failed');
   server = spawn(process.execPath, ['build/index.js'], { cwd: app, env: { ...env, HOST: '127.0.0.1', PORT: '0', ORIGIN: 'https://example.com' }, stdio: ['ignore', 'pipe', 'inherit'] });
   let output = '';
   server.stdout.on('data', chunk => {
@@ -78,7 +87,7 @@ try {
   assert.match(health.headers.get('content-type'), /text\/plain/);
   console.log('Fresh app: install, check, build, standalone server, home, client asset, 404, health and source marker passed.');
 } finally {
-  if (server?.exitCode === null) {
+  if (server && running()) {
     server.kill('SIGTERM');
     await new Promise(resolve => server.once('exit', resolve));
   }

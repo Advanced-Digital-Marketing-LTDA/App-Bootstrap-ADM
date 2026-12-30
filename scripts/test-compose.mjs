@@ -20,9 +20,13 @@ const env = {
   SERVICE_PASSWORD_POSTGRES: randomBytes(16).toString('hex'),
   SOURCE_COMMIT: 'a'.repeat(40)
 };
-const run = (args, stdout, changes) => spawnSync(docker, ['compose', '-f', 'compose.yaml', ...args], {
-  cwd: app, env: { ...env, ...changes }, encoding: 'utf8', stdio: ['ignore', stdout, 'inherit']
-});
+function run(args, stdout, changes) {
+  const result = spawnSync(docker, ['compose', '-f', 'compose.yaml', ...args], {
+    cwd: app, env: { ...env, ...changes }, encoding: 'utf8', stdio: ['ignore', stdout, 'inherit']
+  });
+  assert.ifError(result.error);
+  return result;
+}
 function compose(args, stdout = 'inherit') {
   const result = run(args, stdout);
   assert.equal(result.status, 0, `docker compose ${args[0]} failed`);

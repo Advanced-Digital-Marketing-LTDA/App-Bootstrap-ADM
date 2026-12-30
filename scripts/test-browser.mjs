@@ -34,6 +34,11 @@ async function checkViewport(viewport) {
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  // The browser logs a failed load for the health failures and the missing page below, and the starter has no icon.
+  const expected = new Set([`${base}/healthz`, `${base}/not-a-page`, `${base}/favicon.ico`]);
+  page.on('console', message => {
+    if (message.type() === 'error' && !expected.has(message.location().url)) errors.push(message.text());
+  });
   assert.equal((await page.goto(base, { waitUntil: 'networkidle' })).status(), 200);
   assert.equal(await page.locator('title').count(), 1);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
@@ -63,6 +68,7 @@ async function checkViewport(viewport) {
   assert.equal((await page.goto(`${base}/not-a-page`, { waitUntil: 'networkidle' })).status(), 404);
   assert.equal(await page.locator('title').count(), 1);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+  assert.notEqual((await page.locator('h1').innerText()).trim(), '', 'the 404 page has an empty heading');
   await page.getByRole('link', { name: 'Return home' }).click();
   await button.waitFor();
   assert.equal(new URL(page.url()).pathname, '/');
@@ -70,7 +76,9 @@ async function checkViewport(viewport) {
   await page.close();
 }
 try {
-  await Promise.all([{ width: 1440, height: 900 }, { width: 390, height: 844 }].map(checkViewport));
+  const results = await Promise.allSettled([{ width: 1440, height: 900 }, { width: 390, height: 844 }].map(checkViewport));
+  const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
+  if (failures.length) throw new AggregateError(failures, `${failures.length} of ${results.length} viewports failed`);
 } finally {
   await browser.close();
 }

@@ -11,7 +11,7 @@ npm run dev
 
 Edit `src/routes/+page.svelte` and add routes under `src/routes`. Keep private services in `src/lib/server`. Run `npm run build` and `npm start` to serve the production app at `http://localhost:3000`.
 
-The start command reads `.env`. Set `ORIGIN` to the public HTTPS origin in production. The image sets `HOST=0.0.0.0` and `PORT=3000`; the local example binds to loopback. `SOURCE_COMMIT` is a public build input: a full GitHub commit SHA, or `local` for development. The starter pages run without a database.
+The start command reads `.env`. Set `ORIGIN` to the public HTTPS origin in production. The image sets `HOST=0.0.0.0` and `PORT=3000`; the local example binds to loopback. `SOURCE_COMMIT` is a public build input: a full GitHub commit SHA, or `local` for development. A build without it fails. The starter pages run without a database.
 
 ## Run the app and Postgres
 
