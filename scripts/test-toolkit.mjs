@@ -70,6 +70,7 @@ try {
   assert.equal(home.status, 200);
   assert.match(home.headers.get('content-type'), /text\/html/);
   const html = await home.text();
+  assert.equal([...html.matchAll(/<title>/g)].length, 1, 'Expected one document title');
   assert.match(html, /noindex/);
   const script = /"([^"\r\n]*_app\/immutable\/entry\/start[^"\r\n]+\.js)"/.exec(html)?.[1];
   assert.ok(script, 'Missing client hydration script');

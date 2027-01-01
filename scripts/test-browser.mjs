@@ -9,6 +9,7 @@ const home = await fetch(base);
 assert.equal(home.status, 200);
 assert.match(home.headers.get('content-type'), /text\/html/);
 const html = await home.text();
+assert.equal([...html.matchAll(/<title>/g)].length, 1);
 const script = /"\.\/(_app\/immutable\/entry\/start\.[a-zA-Z0-9_-]+\.js)"/.exec(html)?.[1];
 assert.ok(script, 'Missing client hydration script');
 const asset = await fetch(`${base}/${script}`);
@@ -31,31 +32,34 @@ assert.equal(missing.status, 404);
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 const pick = list => list[randomInt(list.length)];
-const replies = {
-  working: route => route.continue(),
+const bad = {
   error: route => route.fulfill({ status: pick([400, 404, 500, 502, 503]), body: 'ok' }),
-  wrong: route => route.fulfill({ status: 200, body: pick(['', 'no', 'okay', '<p>ok</p>']) }),
+  wrong: route => route.fulfill({ status: 200, body: pick(['', 'no', 'okay', '"ok"', 'ok ok']) }),
   lost: route => route.abort('failed'),
-  late: () => {},
 };
+const working = route => route.continue();
+const late = () => undefined;
 
-/** After any run of good and bad replies, the page shows the result of the latest one and the button works again. */
+/** After any run of good and bad replies, the page reports the latest one and the button works again. */
 async function checkStatus(page) {
   const button = page.getByRole('button');
-  const shown = { true: new Set(), false: new Set() };
+  const ready = page.locator('main [role=status]');
+  const problem = page.locator('main [role=alert]');
+  const order = [...Array.from({ length: 100 }, () => pick([working, ...Object.values(bad)])), working];
   // One late reply, because the page waits seconds for it.
-  const order = [...Array.from({ length: 30 }, () => pick(['working', 'error', 'wrong', 'lost'])), 'working'];
-  order.splice(randomInt(order.length), 0, 'late');
-  for (const name of order) {
+  order.splice(randomInt(order.length), 0, late);
+  const run = [];
+  for (const reply of order) {
+    run.push(reply.name);
     await page.unrouteAll();
-    await page.route('**/healthz', replies[name]);
-    await button.click();
-    await page.waitForFunction(() => document.querySelector('main [aria-live]').textContent.trim() && !document.querySelector('button').disabled, null, { timeout: 7000 });
-    shown[name === 'working'].add(await page.locator('main [aria-live]').innerText());
+    await page.route('**/healthz', reply);
+    // The page clears the last result before it asks, so what follows belongs to this reply.
+    await Promise.all([page.waitForRequest('**/healthz'), button.click()]);
+    await page.waitForFunction(() => document.querySelector('main [role=status]').textContent + document.querySelector('main [role=alert]').textContent && !document.querySelector('button').disabled, null, { timeout: 7000 });
+    const shown = { ready: (await ready.innerText()) !== '', problem: (await problem.innerText()) !== '' };
+    assert.deepEqual(shown, { ready: reply === working, problem: reply !== working }, `wrong result after these replies: ${run.join(', ')}`);
   }
   await page.unrouteAll();
-  assert.ok(shown.true.size === 1 && shown.false.size > 0, `a working server showed ${shown.true.size} results`);
-  assert.ok(!shown.false.has([...shown.true][0]), 'a failed check looks like a working server');
 }
 async function checkViewport(viewport) {
   const page = await browser.newPage({ viewport });
@@ -68,10 +72,13 @@ async function checkViewport(viewport) {
   });
   assert.equal((await page.goto(base, { waitUntil: 'networkidle' })).status(), 200);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+  assert.equal(await page.locator('title').count(), 1);
   await checkStatus(page);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   assert.equal((await page.goto(`${base}/not-a-page`, { waitUntil: 'networkidle' })).status(), 404);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+  assert.equal(await page.locator('title').count(), 1);
+  assert.notEqual((await page.locator('h1').innerText()).trim(), '');
   await page.locator('main a').click();
   await page.getByRole('button').waitFor();
   assert.equal(new URL(page.url()).pathname, '/');

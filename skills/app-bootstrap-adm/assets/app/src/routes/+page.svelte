@@ -1,16 +1,18 @@
 <script>
   let checking = $state(false);
-  let status = $state('');
+  let ready = $state('');
+  let problem = $state('');
 
   async function checkServer() {
     checking = true;
-    status = '';
+    ready = '';
+    problem = '';
     try {
       const response = await fetch('/healthz', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
       if (!response.ok || (await response.text()).trim() !== 'ok') throw new Error('Health check failed');
-      status = 'Server is ready.';
+      ready = 'Server is ready.';
     } catch {
-      status = 'Server is unavailable. Try again.';
+      problem = 'Server is unavailable. Try again.';
     } finally {
       checking = false;
     }
@@ -27,7 +29,8 @@
   <h1>App template</h1>
   <p>Replace this page with your application.</p>
   <button onclick={checkServer} disabled={checking}>{checking ? 'Checking…' : 'Check server'}</button>
-  <p aria-live="polite">{status}</p>
+  <p role="status">{ready}</p>
+  <p role="alert">{problem}</p>
   <noscript>Enable JavaScript to check the server.</noscript>
 </main>
 
