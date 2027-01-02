@@ -1,0 +1,14 @@
+# The steps, the policy and the verdict live in the workflows repository. GitHub runs this file from the default branch.
+name: Testing standard
+on: pull_request_target
+permissions:
+  contents: read
+  pull-requests: read
+# A newer push to a pull request ends its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: Advanced-Digital-Marketing-LTDA/workflows/.github/workflows/independent-checks.yml@38d1ef8cacb316ea1a0a078aa042f02f0f946d4e
