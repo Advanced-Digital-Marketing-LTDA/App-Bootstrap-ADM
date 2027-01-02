@@ -1,4 +1,5 @@
 <script>
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
 </script>
 
@@ -9,7 +10,7 @@
 
 <main>
   <h1>{page.status === 404 ? 'Page not found' : 'Something went wrong'}</h1>
-  <p><a href="/">Return home</a></p>
+  <p><a href={resolve('/')}>Return home</a></p>
 </main>
 
 <style>

@@ -5,3 +5,7 @@ build/
 .env.*
 !.env.example
 *.log
+test-results/
+playwright-report/
+.stryker-tmp/
+reports/

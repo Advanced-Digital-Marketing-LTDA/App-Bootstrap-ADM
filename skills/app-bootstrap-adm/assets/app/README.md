@@ -13,6 +13,19 @@ Edit `src/routes/+page.svelte` and add routes under `src/routes`. Keep private s
 
 The start command reads `.env`. Set `ORIGIN` to the public HTTPS origin in production. The image sets `HOST=0.0.0.0` and `PORT=3000`; the local example binds to loopback. `SOURCE_COMMIT` is a public build input: a full GitHub commit SHA, or `local` for development. A build without it fails. The starter pages run without a database.
 
+## Test the app
+
+```sh
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+npm run test:mutation
+```
+
+`npm test` runs the server code, with a real Postgres inside the test. The browser tests use the built app on desktop and phone screens. Each test checks a rule over many generated inputs; add rules for new features in `tests`, and leave page text out of them. `npm run test:mutation` plants faults in `src/lib` and `src/routes` and counts how many the tests catch: at least 80% is the goal.
+
 ## Run the app and Postgres
 
 Set `SERVICE_PASSWORD_POSTGRES` in `.env` to a password of letters and numbers, then run:
