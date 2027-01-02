@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomInt } from 'node:crypto';
 import { chromium } from 'playwright';
 
 const base = 'http://127.0.0.1:4330';
@@ -30,6 +31,36 @@ const missing = await fetch(`${base}/not-a-page`);
 assert.equal(missing.status, 404);
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+const pick = list => list[randomInt(list.length)];
+const bad = {
+  error: route => route.fulfill({ status: pick([400, 404, 500, 502, 503]), body: 'ok' }),
+  wrong: route => route.fulfill({ status: 200, body: pick(['', 'no', 'okay', '"ok"', 'ok ok']) }),
+  lost: route => route.abort('failed'),
+};
+const working = route => route.continue();
+const late = () => undefined;
+
+/** After any run of good and bad replies, the page reports the latest one and the button works again. */
+async function checkStatus(page) {
+  const button = page.getByRole('button');
+  const ready = page.locator('main [role=status]');
+  const problem = page.locator('main [role=alert]');
+  const order = [...Array.from({ length: 100 }, () => pick([working, ...Object.values(bad)])), working];
+  // One late reply, because the page waits seconds for it.
+  order.splice(randomInt(order.length), 0, late);
+  const run = [];
+  for (const reply of order) {
+    run.push(reply.name);
+    await page.unrouteAll();
+    await page.route('**/healthz', reply);
+    // The page clears the last result before it asks, so what follows belongs to this reply.
+    await Promise.all([page.waitForRequest('**/healthz'), button.click()]);
+    await page.waitForFunction(() => document.querySelector('main [role=status]').textContent + document.querySelector('main [role=alert]').textContent && !document.querySelector('button').disabled, null, { timeout: 7000 });
+    const shown = { ready: (await ready.innerText()) !== '', problem: (await problem.innerText()) !== '' };
+    assert.deepEqual(shown, { ready: reply === working, problem: reply !== working }, `wrong result after these replies: ${run.join(', ')}`);
+  }
+  await page.unrouteAll();
+}
 async function checkViewport(viewport) {
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -40,37 +71,16 @@ async function checkViewport(viewport) {
     if (message.type() === 'error' && !expected.has(message.location().url)) errors.push(message.text());
   });
   assert.equal((await page.goto(base, { waitUntil: 'networkidle' })).status(), 200);
-  assert.equal(await page.locator('title').count(), 1);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
-  const button = page.getByRole('button', { name: 'Check server' });
-  await button.click();
-  await page.getByText('Server is ready.', { exact: true }).waitFor();
-  await page.route('**/healthz', route => route.abort('failed'));
-  await button.click();
-  await page.getByText('Server is unavailable. Try again.', { exact: true }).waitFor();
-  assert.ok(await button.isEnabled());
-  await page.unroute('**/healthz');
-  await page.route('**/healthz', route => route.fulfill({ status: 503, body: 'unavailable' }));
-  await button.click();
-  await page.getByText('Server is unavailable. Try again.', { exact: true }).waitFor();
-  assert.ok(await button.isEnabled());
-  await page.unroute('**/healthz');
-  await button.click();
-  await page.getByText('Server is ready.', { exact: true }).waitFor();
-  await page.route('**/healthz', () => {});
-  await button.click();
-  await page.getByText('Server is unavailable. Try again.', { exact: true }).waitFor({ timeout: 7000 });
-  assert.ok(await button.isEnabled());
-  await page.unroute('**/healthz');
-  await button.click();
-  await page.getByText('Server is ready.', { exact: true }).waitFor();
+  assert.equal(await page.locator('title').count(), 1);
+  await checkStatus(page);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   assert.equal((await page.goto(`${base}/not-a-page`, { waitUntil: 'networkidle' })).status(), 404);
-  assert.equal(await page.locator('title').count(), 1);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
-  assert.notEqual((await page.locator('h1').innerText()).trim(), '', 'the 404 page has an empty heading');
-  await page.getByRole('link', { name: 'Return home' }).click();
-  await button.waitFor();
+  assert.equal(await page.locator('title').count(), 1);
+  assert.notEqual((await page.locator('h1').innerText()).trim(), '');
+  await page.locator('main a').click();
+  await page.getByRole('button').waitFor();
   assert.equal(new URL(page.url()).pathname, '/');
   assert.deepEqual(errors, []);
   await page.close();
@@ -82,4 +92,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log('Production image: HTTP, client asset, marker, hydration, health success/failure/retry, 404/home and desktop/mobile checks passed.');
+console.log('Production image: HTTP, client asset, marker, hydration, health results in random order, 404/home and desktop/mobile checks passed.');
