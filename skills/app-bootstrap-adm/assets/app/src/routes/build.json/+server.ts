@@ -1,8 +1,4 @@
-import { json } from '@sveltejs/kit';
-import { SOURCE_COMMIT } from '$env/static/private';
-import { sourceCommit } from '$lib/server/commit';
-
-const commit = sourceCommit(SOURCE_COMMIT);
+import { SOURCE_COMMIT } from '$app/env/private';
 
 export const prerender = true;
-export const GET = () => json({ commit });
+export const GET = () => Response.json({ commit: SOURCE_COMMIT });
