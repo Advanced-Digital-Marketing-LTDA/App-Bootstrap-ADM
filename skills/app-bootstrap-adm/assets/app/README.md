@@ -9,7 +9,7 @@ npm run check
 npm run dev
 ```
 
-Edit `src/routes/+page.svelte` and add routes under `src/routes`. Keep private services in `src/lib/server`. Run `npm run build` and `npm start` to serve the production app at `http://localhost:3000`.
+Edit `src/routes/+page.svelte` and add routes under `src/routes`. Keep private services in `src/lib/server`, and declare every environment variable the app reads in `src/env.ts`. Run `npm run build` and `npm start` to serve the production app at `http://localhost:3000`.
 
 The start command reads `.env`. Set `ORIGIN` to the public HTTPS origin in production. The image sets `HOST=0.0.0.0` and `PORT=3000`; the local example binds to loopback. `SOURCE_COMMIT` is a public build input: a full GitHub commit SHA, or `local` for development. A build without it fails. The starter pages run without a database.
 
@@ -26,7 +26,7 @@ Open `http://localhost:3000`. `compose.yaml` defines two services: `web` and `po
 Compose gives the app its connection string as `DATABASE_URL`. Query it from server code:
 
 ```ts
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db.js';
 
 const { rows } = await db().query('select * from orders where id = $1', [id]);
 ```
