@@ -11,4 +11,4 @@ concurrency:
 
 jobs:
   checks:
-    uses: Advanced-Digital-Marketing-LTDA/workflows/.github/workflows/independent-checks.yml@38d1ef8cacb316ea1a0a078aa042f02f0f946d4e
+    uses: Advanced-Digital-Marketing-LTDA/workflows/.github/workflows/independent-checks.yml@d318d585c0fe71102fabe7177177a4bb382678ba
