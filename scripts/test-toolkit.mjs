@@ -53,7 +53,7 @@ function runNpm(args, changes) {
 }
 try {
   cpSync(source, app, { recursive: true });
-  for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['run', 'check']]) assert.equal(runNpm(args), 0, `npm ${args.join(' ')} failed`);
+  for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['run', 'check'], ['run', 'lint'], ['test']]) assert.equal(runNpm(args), 0, `npm ${args.join(' ')} failed`);
   console.log('The next build has no SOURCE_COMMIT and must fail.');
   assert.notEqual(runNpm(['run', 'build'], { SOURCE_COMMIT: undefined }), 0, 'a build without SOURCE_COMMIT passed');
   assert.equal(runNpm(['run', 'build']), 0, 'npm run build failed');
@@ -86,7 +86,7 @@ try {
   assert.equal((await marker.json()).commit, env.SOURCE_COMMIT);
   const health = await fetch(`${base}/healthz`);
   assert.match(health.headers.get('content-type'), /text\/plain/);
-  console.log('Fresh app: install, check, build, standalone server, home, client asset, 404, health and source marker passed.');
+  console.log('Fresh app: install, check, lint, tests, build, standalone server, home, client asset, 404, health and source marker passed.');
 } finally {
   if (server && running()) {
     server.kill('SIGTERM');

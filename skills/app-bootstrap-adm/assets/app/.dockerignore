@@ -5,3 +5,7 @@ build
 .env
 .env.*
 *.log
+test-results
+playwright-report
+.stryker-tmp
+reports

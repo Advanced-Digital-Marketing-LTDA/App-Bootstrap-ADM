@@ -10,7 +10,7 @@ export function db() {
   const created = new Pool({ connectionString: DATABASE_URL });
   // Without a listener, a lost idle connection would stop the server.
   created.on('error', console.error);
-  process.once('sveltekit:shutdown', () => created.end());
+  process.once('sveltekit:shutdown', () => void created.end());
   pool = created;
   return pool;
 }
