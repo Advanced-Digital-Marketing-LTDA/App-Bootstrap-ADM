@@ -5,7 +5,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['.svelte-kit/', 'build/', 'reports/', 'test-results/', 'playwright-report/']),
+  globalIgnores(['.stryker-tmp/', '.svelte-kit/', 'build/', 'reports/', 'test-results/', 'playwright-report/']),
   js.configs.recommended,
   ts.configs.recommendedTypeChecked,
   svelte.configs.recommended,
